@@ -15,7 +15,7 @@ data: bundled (cases in the scripts, README GIFs as reference)
 demo: "Algorithms 1 and 3 as released on 3x2 and 3x3, compared with the README GIFs, Tables I and II, Fig. 3 and an own calculation of the controllability margin"
 run_command: "docker build -t mars-reconfig:demo . && docker run --rm mars-reconfig:demo"
 result: partial
-result_detail: "The margin function is right: the five controllable rows of Table I and 7 of 8 values of Fig. 3 agree to 4 decimals and with an own calculation, and the middle position is the best by enumeration. Algorithm 3 gives the moves of the README GIFs, but its printed margins differ from Fig. 3 (0.825 kg instead of 0.925 kg, and units that still have to move are not counted). Algorithm 1 as released gives wrong margins and keeps the worst position; with the authors' earlier CM1.py and the comparison reversed it gives the README result. The two CoppeliaSim scenes fly in 4.10: one unit at a time docks in 7 of 7 runs, two units together in 8 of 10 (twice they touch out of line and slide without docking). Criteria: A, B, C FAIL, D ok"
+result_detail: "The margin function is right: the five controllable rows of Table I and 7 of 8 values of Fig. 3 agree to 4 decimals and with an own calculation, and the middle position is the best by enumeration. Algorithm 3 moves the units of the README GIFs in the same order (in 3x3 some places have equal margins and can be exchanged), but its printed margins differ from Fig. 3 (0.825 kg instead of 0.925 kg, and units that still have to move are not counted). Algorithm 1 as released gives wrong margins and keeps the worst position; with the authors' earlier CM1.py and the comparison reversed it gives the README result. The two CoppeliaSim scenes fly in 4.10: one unit at a time docks in 7 of 7 runs, two units together in 8 of 10 (twice they touch out of line and slide without docking). Criteria: A, B, C FAIL, D ok"
 fixes: "numpy, scipy and matplotlib added (README names only imageio); Matplotlib Agg; M, N and case set in copies; no upstream file edited; the earlier CM1.py and the reversed comparison are only reported, not counted"
 image_size: 410 MB
 build_minutes: 1
@@ -33,7 +33,8 @@ The released scripts do not give these numbers directly:
 - **Algorithm 1** gives wrong margins, because the last change of `CM1.py` (commit 8bc5137) no longer fits it. It also
   keeps the position with the *lowest* margin. With the earlier `CM1.py` from the history and the comparison reversed, it
   gives the README values and the right position.
-- **Algorithm 3** gives exactly the moves of the README GIFs. The printed margins differ from Fig. 3, because
+- **Algorithm 3** moves the units of the README GIFs in the same order and reaches the same shape. In 3x2 all places are the same too; in 3x3 some units
+  can end in each other's place, because several places have exactly the same margin. The printed margins differ from Fig. 3, because
   `CM.py` uses 0.825 kg per unit and the paper's numbers need 0.925 kg, and because one of the two printed values counts only the units already in their final place
   (as a comment in the code says).
 
@@ -83,11 +84,14 @@ baseline [11] are not checked: neither is in the repository.
 [B] 3x2 units moved [1, 4] (README [1, 4]); target reached: full True, partial True
 [B] 3x3 units moved [1, 2, 3] (README [1, 2, 3]); target reached: full True, partial True
 [demo] criteria: A FAIL, B FAIL, C FAIL, D ok
-[demo] working parts: margin function (Table I, 7 of 8 values of Fig. 3) ok; own calculation ok; Algorithm 1 with the two changes ok; moves and GIFs of Algorithm 3 ok
+[demo] working parts: margin function (Table I, 7 of 8 values of Fig. 3) ok; own calculation ok; Algorithm 1 with the two changes ok; units moved and targets of Algorithm 3 ok
 [demo] RESULT (working parts): PASS
 ```
 
 All four GIFs of Algorithm 3 have the same number of frames as in the README (31, 13, 46, 13), and at most 0.9 % of the pixels differ in any frame.
+Three of them are the same (0.02 %). In the full 3x3 GIF the difference is real, but below our limit of 1 %: in the README unit 2 goes to the right and unit 3 to the middle of the new row, and
+in our run the other way round. At 0.825 kg the free places have the same margin (5.6314 for all three, then 6.4359 for both), so rounding decides. With another
+OpenBLAS kernel (`OPENBLAS_CORETYPE=Haswell`) the same script takes a third order.
 
 `info2` is Algorithm 1 with the `CM1.py` of commit 5bace5d and the highest instead of the lowest CM kept.
 
@@ -123,7 +127,7 @@ All four GIFs of Algorithm 3 have the same number of frames as in the README (31
   (line 255 has no `save_path`), so this is easy to miss.
 - `CM.py`, line 14: 0.825 kg. With 0.925 kg (one constant), the 3x2 run prints 3.4264, 2.4895, 3.3642, 3.3642, 4.2776: the start, step 2
   and the end agree with Fig. 3.
-  The 3x2 moves stay the same. In 3x3 the units move in the same order, but units 1 and 2 change places, so the README GIF fits 0.825 kg.
+  The 3x2 moves stay the same. In 3x3 the units move in the same order, but units 1 and 2 change places, so unit 1 goes to the middle, which has the highest margin. In the README GIF it goes to the left, which is possible only with 0.825 kg.
 - Algorithm 3 prints "assembly ... cm" for the units already in their final place, without those that still have to move
   (`curr_assembled_pos` in `single_arrangement.py`; the comment there says "the cm value of new assembling units"). Line 10 of Algorithm 3 in the paper adds the unit to the whole structure P, which gives 4.2776 at step 3.
   In both cases the choice of place is the same as in Fig. 3.
@@ -223,6 +227,6 @@ working parts (`-e STRICT=1` asks for all four). To keep the GIFs and logs, see 
 - The Python part was built and run again on a second computer, with the same margins, moves and chosen positions. Only a value of row 8 of Table I changed (see the table): for
   uncontrollable cases the number depends on how `null_space` picks a vector, and only its sign has a meaning.
 - A second margin calculation, written apart from the first, gives the same values for Tables I and II and Fig. 3.
-- Corrections: the reference point behind the 3.0063 of Fig. 3 was found, and the rotors of Table II are now listed with the axes of `CM1.py` (the order was different before).
+- Corrections: the places in the full 3x3 GIF differ from the README (equal margins, see above), and this was hidden by our limit of 1 %; the reference point behind the 3.0063 of Fig. 3 was found, and the rotors of Table II are now listed with the axes of `CM1.py` (the order was different before).
 - The CoppeliaSim runs were not repeated on the second computer.
 - Algorithm 1 with `git checkout 5bace5d -- Algorithm/CM1.py` and the comparison of lines 160 and 205 reversed was run as a separate copy, for 3x2 and 3x3: README values, and the middle is chosen.
